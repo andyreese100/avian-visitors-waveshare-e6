@@ -7,7 +7,7 @@ Standalone and two-Pi deployment scripts, hardware notes, systemd timers, and te
 
 ## Hardware & Parts List
 * **E-Ink Display & Solid Wood Frame:** Waveshare 7.3-inch E6 Full-Color E-Paper PhotoPainter (`800x480` resolution, 6-color Spectra E6 panel) â€” Amazon.
-* **Single-Board Computer:** Raspberry Pi Zero 2 WI (pre-soldered 40-pin GPIO header) â€” **Vilros**.
+* **Single-Board Computer:** Raspberry Pi Zero 2 WH (pre-soldered 40-pin GPIO header) â€” **Vilros**.
 * **USB Microphone:** Compact USB 2.0 omnidirectional plug-and-play microphone (`UAC 1.0 / HIDMediak`) â€” Amazon.
 * **USB OTG Adapter:** Short Micro-USB male to USB-A female OTG host adapter cable â€” Amazon.
 * **Storage & Power:** 32 GB Class 10 / A1 microSD card and 5V 2.5A Micro-USB power supply.
@@ -27,9 +27,7 @@ Standalone and two-Pi deployment scripts, hardware notes, systemd timers, and te
    ```
 
 ## Audio, Wi-Fi & Placement Tuning
-* **USB Mic Gain Calibration (`35%`)¢¢¢†–v‚×6Vç6—F—f—G’„”DÖVF–¶U4"67VÆW26Æ—†$Õ2âãS’BƒRR²v–ââ6WBrtÖ–2rr6GW&Rv–âFò3RV†ãrãVF&’æBW6R7—7FVÖBö&—&FæWE÷&V6÷&F–ærç6W'f–6RæBöWFòÖ6&Bæ6öæf†&W7F'CÖÇv—6Â&W7F'E6V3ÓV’FòWFòÖFWFV7BF†RÅ46&B–æFW‚æB&V6÷fW"g&öÒU4"÷vW"F—2à¢¢¢¤F—6&ÆRVÇ6TVF–ò†–¦6¶–æs¢¢¢Ö6²VÇ6VVF–òç6ö6¶WFæBVÇ6VVF–òç6W'f–6VVæFW"F†R&—&FW6W"6ò&V6÷&FW6W2öFWb÷6æB÷6Ô2¦W†6ÇW6—fVÇ’à¢¢¢¤FWFV7F–öâF‡&W6†öÆB†4ôäd”DTàôSÓãS“¢¢¢f÷"Ö–7&÷†öæW2÷WFFö÷'2VæFW"FV6²÷"–æFö÷'2æV"v–æF÷rÂ6WB4ôäd”DTàôSÓãS–âö†öÖRö&—&Bô&—&DäUBÕ’ö&—&FæWBæ6öæfà¢¢¢¥v’Ôf’&÷WFW"6ö×F–&–Æ—G’…EÔÆ–æ²òv’Ôf’bór“¢¢¢F†R&7&W''’’¦W&ò"t‚öæÇ’7W÷'G2¢£"ãBt‡¢¢¢v’Ôf’æB6âf–ÂWF†VçF–6F–öâ†WF†VçF–6F–öâF–ÖVB÷WF’öâu"õu6G&ç6—F–öâÖÖöFRæWGv÷&·2÷"v†Vâv–f’ç÷vW'6fV—2Væ&ÆVBâF—6&ÆR÷vW"6f–ær†v–f’ç÷vW'6fRÒ&–âæWGv÷&´ÖævW"’æB6öææV7BFòFVF–6FVB¢£"ãBt‡¢u"Õ4²–õBæWGv÷&¶¢¢à ¢22FW&Ö–æÂFööÇ0¢¢¢¦&—&G7FGW6¢£¢F—7Æ—2WF–ÖRÂ6öæf–wW&VB¤•ö6ö÷&F–æFW2Â&7&W''’’6öææV7B7FGW2Âv’Ôf’6–væÂÂ5RFV×÷F‡&÷GFÆ–ærÂF—6²W6vRÂU4"Ö–2v–âõ”BÂæBF&ÆRöb7F—fR&—&G2†Æö6Â&—&G2æF&b&—&EvVF†W&’à¢¢¢¦GG–F—7Æ–¢£¢&VæFW'2ö†öÖRö&—&Bôf–åf—6—F÷'2ög&ÖRö6öÆÆvRçæv–â#BÖ&—B$t"Væ–6öFR†ÆbÖ&Æö6·2–ç6–FRâ54‚÷"&7&W''’’6öææV7B6†VÆÂà¢¢¢¦fÆ6…÷7FF–5ö–ÖvRç6†¢£¢W6†W27W7FöÒ7FF–2–ÖvRöçFòF†RRÖ–æ²F—7Æ’v†–ÆRW6–ærWFöÖF–2&Vg&W6†W2à¢¢¢¦WFõ÷WFFRç6†¢£¢'Vç2vVV¶Ç’f–f–â×WFFRçF–ÖW&FòVÆÂæWr6V6öæÂ'Gv÷&²æB'Vvf—†W2g&öÒ–÷W"v—D‡V"&W÷6—F÷'’v—F‚WFöÖF–2&öÆÆ&6²–b7–çF‚6†V6·2f–Âà 
 ## Audio, Wi-Fi & Placement Tuning
-* **USB Mic Gain Calibration (`35%`)¢¢¢†–v‚×6Vç6—F—f—G’„”DÖVF–¶U4"67VÆW26Æ—†$Õ2âãS’BƒRR²v–ââ6WBrtÖ–2rr6GW&Rv–âFò3RV†ãrãVF&’æBW6R7—7FVÖBö&—&FæWE÷&V6÷&F–ærç6W'f–6RæBöWFòÖ6&Bæ6öæf†&W7F'CÖÇv—6Â&W7F'E6V3ÓV’FòWFòÖFWFV7BF†RÅ46&B–æFW‚æB&V6÷fW"g&öÒU4"÷vW"F—2à¢¢¢¤F—6&ÆRVÇ6TVF–ò†–¦6¶–æs¢¢¢Ö6²VÇ6VVF–òç6ö6¶WFæBVÇ6VVF–òç6W'f–6VVæFW"F†R&—&FW6W"6ò&V6÷&FW6W2öFWb÷6æB÷6Ô2¦W†6ÇW6—fVÇ’à
 ## Audio, Wi-Fi & Placement Tuning
 * **USB Mic Gain Calibration (`35%`):** High-sensitivity `HIDMediak` USB capsules clip (`RMS > 0.50`) at 85%+ gain. Set `'Mic'` capture gain to `35%` (`~7.5dB`) and use `systemd/birdnet_recording.service.d/auto-card.conf` (`Restart=always`, `RestartSec=5`) to auto-detect the ALSA card index and recover from USB power dips.
 * **Disable PulseAudio Hijacking:** Mask `pulseaudio.socket` and `pulseaudio.service` under the `bird` user so `arecord` keeps exclusive access to `/dev/snd/pcmC*`.
