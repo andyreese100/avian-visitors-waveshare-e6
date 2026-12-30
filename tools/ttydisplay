@@ -1,33 +1,26 @@
 #!/usr/bin/env python3
 # Author: Andy Reese
-# Description: Renders the current 800x480 e-ink collage in 24-bit RGB Unicode
-#              half-blocks directly inside an SSH or Raspberry Pi Connect shell.
-import os
-import shutil
-import sys
+import glob, os, shutil, sys
 from PIL import Image, ImageEnhance
 
 img_path = "/home/bird/AvianVisitors/frame/collage.png"
 cols = shutil.get_terminal_size((80, 24)).columns
-
 for arg in sys.argv[1:]:
-    if arg.isdigit():
-        cols = int(arg)
-    else:
-        img_path = arg
+    if arg.isdigit(): cols = int(arg)
+    else: img_path = arg
 
 if not os.path.exists(img_path):
-    print(f"Image not found: {img_path}", file=sys.stderr)
-    sys.exit(1)
+    specs = glob.glob("/home/bird/BirdSongs/Extracted/**/*.png", recursive=True)
+    if specs:
+        img_path = max(specs, key=os.path.getmtime)
+        print(f"Latest spectrogram: {os.path.basename(img_path)}")
+    else:
+        print(f"Image not found: {img_path}", file=sys.stderr)
+        sys.exit(1)
 
 im = Image.open(img_path).convert("RGB")
 rows = max(2, int(round(cols * (im.height / im.width))) & ~1)
 im = ImageEnhance.Sharpness(im.resize((cols, rows), Image.Resampling.LANCZOS)).enhance(1.4)
 
 for y in range(0, rows, 2):
-    line = []
-    for x in range(cols):
-        r1, g1, b1 = im.getpixel((x, y))
-        r2, g2, b2 = im.getpixel((x, y + 1))
-        line.append(f"\033[38;2;{r1};{g1};{b1}m\033[48;2;{r2};{g2};{b2}m▀")
-    print("".join(line) + "\033[0m")
+    print("".join(f"\033[38;2;{im.getpixel((x,y))[0]};{im.getpixel((x,y))[1]};{im.getpixel((x,y))[2]}m\033[48;2;{im.getpixel((x,y+1))[0]};{im.getpixel((x,y+1))[1]};{im.getpixel((x,y+1))[2]}m▀" for x in range(cols)) + "\033[0m")

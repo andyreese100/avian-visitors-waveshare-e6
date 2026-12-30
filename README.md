@@ -34,6 +34,7 @@ Standalone and two-Pi deployment scripts, hardware notes, systemd timers, and te
 
 ## Terminal Tools
 * **`birdstatus`:** Displays uptime, configured ZIP/coordinates, Raspberry Pi Connect status, Wi-Fi signal, CPU temp/throttling, disk usage, USB mic gain/PID, and a table of active birds (supporting both local `birds.db` and `BirdWeather` fallback).
+* **`birdnetstat`:** Station health, services, capture PID, and full daily species table for standalone BirdNET-Pi servers.
 * **`ttydisplay`:** Renders `/home/bird/AvianVisitors/frame/collage.png` in 24-bit RGB Unicode half-blocks inside an SSH or Raspberry Pi Connect shell.
 * **`flash_static_image.sh`:** Pushes a custom static image (such as a holiday greeting) onto the e-ink display while pausing automatic refreshes.
 * **`auto_update.sh`:** Runs weekly via `avian-update.timer` to pull new seasonal artwork and bugfixes from your GitHub repository with automatic rollback if syntax checks fail.
