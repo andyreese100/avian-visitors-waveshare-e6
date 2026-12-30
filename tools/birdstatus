@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # Author: Andy Reese
+import sys
 # Description: Terminal health, USB microphone, Raspberry Pi Connect, and live
 #              bird detection dashboard for AvianVisitors e-ink frames.
 import datetime
