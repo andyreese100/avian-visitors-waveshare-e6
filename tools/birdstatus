@@ -12,6 +12,7 @@ import subprocess
 FRAME_DIR = "/home/bird/AvianVisitors/frame"
 COLLAGE = os.path.join(FRAME_DIR, "collage.png")
 SRC_FILE = os.path.join(FRAME_DIR, ".bird_source")
+MODE_FILE = os.path.join(FRAME_DIR, ".frame_mode")
 REFRESH_SH = os.path.join(FRAME_DIR, "refresh.sh")
 CONF_FILE = "/home/bird/BirdNET-Pi/birdnet.conf"
 DB_FILE = "/home/bird/BirdNET-Pi/scripts/birds.db"
@@ -187,6 +188,10 @@ if source == "birdweather":
             print()
     except Exception as e:
         print(f"{DIM}BirdWeather active on screen (live query unavailable: {e}).{RESET}\n")
+    raise SystemExit(0)
+
+if source == "two-pi":
+    print(f"\n{DIM}Displaying birds heard on remote station http://birdnet.local (Window: {window_hours}h).{RESET}\n")
     raise SystemExit(0)
 
 print(f"\n{BOLD}{CYAN}--- BIRDS IN ACTIVE {window_hours}-HOUR WINDOW ---{RESET}")
