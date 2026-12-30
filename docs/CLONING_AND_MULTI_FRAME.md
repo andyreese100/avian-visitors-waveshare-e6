@@ -13,3 +13,5 @@ Before gifting each frame, update the following values on the mounted root files
 * **Recipient Wi-Fi:** Add a NetworkManager profile in `/etc/NetworkManager/system-connections/<SSID>.nmconnection` (`chmod 600`, `chown root:root`) using exact case-sensitive SSID capitalization and 2.4 GHz support (Pi Zero 2 WH does not support 5 GHz Wi-Fi).
 * **Geographic Location:** Update `LATITUDE` and `LONGITUDE` in `/home/bird/BirdNET-Pi/birdnet.conf` and `BW_VAL="<RECIPIENT_ZIP>"` in `/home/bird/AvianVisitors/frame/refresh.sh`.
 * **Raspberry Pi Connect:** On first boot of each new Pi board, run `rpi-connect signin` so each board registers with its own unique hardware serial number.
+
+* **Operating Mode:** Run `/home/bird/AvianVisitors/frame/toggle_single_or_two_pi.sh auto <RECIPIENT_ZIP>` so the frame automatically uses `birdnet.local` when at home and falls back to its local USB mic or regional BirdWeather when gifted.

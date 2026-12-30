@@ -19,12 +19,20 @@ Standalone and two-Pi deployment scripts, hardware notes, systemd timers, and te
 2. Install **BirdNET-Pi** and clone **AvianVisitors** into `/home/bird/AvianVisitors`.
 3. Install the scripts and systemd units from this repository:
    ```bash
-   sudo cp tools/* /usr/local/bin/ && sudo chmod +x /usr/local/bin/{birdstatus,ttydisplay,flash_static_image.sh,auto_update.sh}
+   sudo cp tools/* /usr/local/bin/ && sudo chmod +x /usr/local/bin/{birdstatus,birdnetstat,ttydisplay,flash_static_image.sh,auto_update.sh}
    sudo cp systemd/*.service systemd/*.timer /etc/systemd/system/
    sudo mkdir -p /etc/systemd/system/birdnet_recording.service.d
    sudo cp systemd/birdnet_recording.service.d/auto-card.conf /etc/systemd/system/birdnet_recording.service.d/
    sudo systemctl daemon-reload && sudo systemctl enable --now avian-frame.timer avian-update.timer
    ```
+
+## Operating Modes (3-Tier Automatic Cascade)
+By default (`auto`), `frame/refresh.sh` checks sources in priority order every 20 minutes:
+1. **Tier 1 — Remote Station (`two-pi`):** If `http://birdnet.local` responds, pauses local BirdNET services to save RAM and renders from your network's primary BirdNET-Pi station.
+2. **Tier 2 — Local USB Microphone (`single-pi`):** If `birdnet.local` is unreachable and a USB microphone is attached, starts local capture/analysis (`http://localhost`).
+3. **Tier 3 — Regional Fallback (`birdweather`):** If neither is available, pulls nearby detections from BirdWeather using your configured ZIP code.
+
+Switch or override modes anytime with `frame/toggle_single_or_two_pi.sh {auto|single-pi|two-pi|status} [ZIP_CODE]`.
 
 ## Audio, Wi-Fi & Placement Tuning
 * **USB Mic Gain Calibration (`35%`):** High-sensitivity `HIDMediak` USB capsules clip (`RMS > 0.50`) at 85%+ gain. Set `'Mic'` capture gain to `35%` (`~7.5dB`) and use `systemd/birdnet_recording.service.d/auto-card.conf` (`Restart=always`, `RestartSec=5`) to auto-detect the ALSA card index and recover from USB power dips.
