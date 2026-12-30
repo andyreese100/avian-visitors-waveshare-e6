@@ -27,8 +27,6 @@ Standalone and two-Pi deployment scripts, hardware notes, systemd timers, and te
    ```
 
 ## Audio, Wi-Fi & Placement Tuning
-## Audio, Wi-Fi & Placement Tuning
-## Audio, Wi-Fi & Placement Tuning
 * **USB Mic Gain Calibration (`35%`):** High-sensitivity `HIDMediak` USB capsules clip (`RMS > 0.50`) at 85%+ gain. Set `'Mic'` capture gain to `35%` (`~7.5dB`) and use `systemd/birdnet_recording.service.d/auto-card.conf` (`Restart=always`, `RestartSec=5`) to auto-detect the ALSA card index and recover from USB power dips.
 * **Disable PulseAudio Hijacking:** Mask `pulseaudio.socket` and `pulseaudio.service` under the `bird` user so `arecord` keeps exclusive access to `/dev/snd/pcmC*`.
 * **Detection Threshold (`CONFIDENCE=0.50`):** For microphones mounted outdoors under a deck or indoors near a window, set `CONFIDENCE=0.50` in `/home/bird/BirdNET-Pi/birdnet.conf`.
