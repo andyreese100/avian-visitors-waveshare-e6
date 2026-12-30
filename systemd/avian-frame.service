@@ -1,0 +1,12 @@
+# Author: Andy Reese
+[Unit]
+Description=Refresh Avian Visitors E-Ink Collage
+After=network-online.target caddy.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=bird
+Group=bird
+WorkingDirectory=/home/bird/AvianVisitors/frame
+ExecStart=/usr/bin/bash /home/bird/AvianVisitors/frame/refresh.sh

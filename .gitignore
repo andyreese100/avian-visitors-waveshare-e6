@@ -1,0 +1,9 @@
+*.db
+*.wav
+*.mp3
+*.png
+*.jpg
+.bird_source
+__pycache__/
+*.pyc
+.DS_Store

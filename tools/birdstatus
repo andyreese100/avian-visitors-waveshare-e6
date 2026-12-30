@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+# Author: Andy Reese
+# Description: Terminal health, USB microphone, Raspberry Pi Connect, and live
+#              bird detection dashboard for AvianVisitors e-ink frames.
+import datetime
+import os
+import re
+import shutil
+import sqlite3
+import subprocess
+
+FRAME_DIR = "/home/bird/AvianVisitors/frame"
+COLLAGE = os.path.join(FRAME_DIR, "collage.png")
+SRC_FILE = os.path.join(FRAME_DIR, ".bird_source")
+REFRESH_SH = os.path.join(FRAME_DIR, "refresh.sh")
+CONF_FILE = "/home/bird/BirdNET-Pi/birdnet.conf"
+DB_FILE = "/home/bird/BirdNET-Pi/scripts/birds.db"
+
+GREEN = "\033[92m"
+YELLOW = "\033[93m"
+RED = "\033[91m"
+CYAN = "\033[96m"
+BOLD = "\033[1m"
+DIM = "\033[2m"
+RESET = "\033[0m"
+
+def run(cmd):
+    try:
+        return subprocess.check_output(cmd, shell=True, stderr=subprocess.DEVNULL, text=True).strip()
+    except Exception:
+        return ""
+
+def badge(ok, yes_text="ACTIVE", no_text="INACTIVE"):
+    return f"{GREEN}{yes_text}{RESET}" if ok else f"{RED}{no_text}{RESET}"
+
+hostname = run("hostname") or "unknown"
+now = datetime.datetime.now().astimezone()
+
+pic_out = run("rpi-connect status")
+if "Signed in: yes" in pic_out:
+    sub_ok = "Subscribed to events: yes" in pic_out
+    pic_str = f"{GREEN}Online{RESET} ({'Subscribed' if sub_ok else YELLOW + 'Not subscribed' + RESET})"
+else:
+    pic_str = f"{RED}Offline / Signed out{RESET}"
+
+wifi_line = run("nmcli -t -f IN-USE,SSID,SIGNAL dev wifi list 2>/dev/null | grep '^\\*:' | head -n 1")
+ip_addr = run("hostname -I | awk '{print $1}'")
+if wifi_line:
+    parts = wifi_line.split(":")
+    ssid = parts[1] if len(parts) > 1 else "unknown"
+    sig = parts[2] if len(parts) > 2 else "?"
+    net_str = f"{GREEN}{ssid}{RESET} ({sig}% signal | IP: {ip_addr or 'none'})"
+else:
+    ssid = run("iwgetid -r")
+    net_str = f"{GREEN}{ssid}{RESET} (IP: {ip_addr})" if ssid else f"{RED}Disconnected{RESET}"
+
+temp_raw = run("vcgencmd measure_temp").replace("temp=", "")
+try:
+    temp_val = float(temp_raw.replace("'C", ""))
+    t_col = RED if temp_val >= 75 else (YELLOW if temp_val >= 65 else GREEN)
+    temp_str = f"{t_col}{temp_raw}{RESET}"
+except Exception:
+    temp_str = temp_raw or "N/A"
+
+throt_raw = run("vcgencmd get_throttled")
+if "0x0" in throt_raw:
+    throt_str = f"{GREEN}OK (0x0){RESET}"
+elif throt_raw:
+    throt_str = f"{YELLOW}{throt_raw} (Check power/temp){RESET}"
+else:
+    throt_str = "N/A"
+
+total, used, free = shutil.disk_usage("/")
+used_pct = int(round((used / total) * 100))
+d_col = RED if used_pct >= 85 else (YELLOW if used_pct >= 75 else GREEN)
+disk_str = f"{d_col}{used_pct}%{RESET} ({free // (1024**3)} GB free)"
+uptime_str = run("uptime -p").replace("up ", "") or "unknown"
+
+conf = {}
+if os.path.exists(CONF_FILE):
+    with open(CONF_FILE, encoding="utf-8", errors="ignore") as f:
+        for line in f:
+            if "=" in line and not line.lstrip().startswith("#"):
+                k, v = line.strip().split("=", 1)
+                conf[k.strip()] = v.strip().strip('"').strip("'")
+
+window_hours = 2
+bw_flag, bw_val = "--zip", "unset"
+if os.path.exists(REFRESH_SH):
+    with open(REFRESH_SH, encoding="utf-8", errors="ignore") as f:
+        r_txt = f.read()
+        m_win = re.search(r"--window-hours\s+(\d+)", r_txt)
+        if m_win:
+            window_hours = int(m_win.group(1))
+        m_flag = re.search(r'^BW_FLAG="([^"]+)"', r_txt, re.M)
+        m_val = re.search(r'^BW_VAL="([^"]+)"', r_txt, re.M)
+        if m_flag:
+            bw_flag = m_flag.group(1)
+        if m_val:
+            bw_val = m_val.group(1)
+
+lat = conf.get("LATITUDE", "unset")
+lon = conf.get("LONGITUDE", "unset")
+bw_label = "ZIP" if "zip" in bw_flag else "Station ID"
+loc_str = f"{bw_label}: {CYAN}{bw_val}{RESET} | Coords: {lat}, {lon}"
+
+rec_active = run("systemctl is-active birdnet_recording.service") == "active"
+ana_active = run("systemctl is-active birdnet_analysis.service") == "active"
+web_active = run("systemctl is-active caddy") == "active"
+arecord_proc = run("pgrep -a arecord")
+arecord_list = run("arecord -l")
+
+card_match = re.search(r"^card\s+(\d+):\s+([^\[]+\[[^\]]+\])", arecord_list, re.M)
+if card_match:
+    card_num, card_desc = card_match.group(1), card_match.group(2).strip()
+    mic_hw = f"{GREEN}Connected{RESET} (card {card_num}: {card_desc})"
+    mixer = run(f"amixer -c {card_num} sget 'Mic'")
+    m_gain = re.search(r"\[(\d+%)\].*?\[(on|off)\]", mixer)
+    gain_str = f"{m_gain.group(1)} [{m_gain.group(2)}]" if m_gain else "Default"
+else:
+    mic_hw = f"{RED}Not Detected{RESET}"
+    gain_str = "N/A"
+
+source = "unknown"
+if os.path.exists(SRC_FILE):
+    with open(SRC_FILE, encoding="utf-8") as f:
+        source = f.read().strip()
+
+if os.path.exists(COLLAGE):
+    mtime = datetime.datetime.fromtimestamp(os.path.getmtime(COLLAGE)).astimezone()
+    age_min = int((now - mtime).total_seconds() // 60)
+    last_refresh = f"{mtime.strftime('%Y-%m-%d %H:%M:%S')} ({age_min}m ago)"
+else:
+    mtime = None
+    last_refresh = f"{RED}No collage.png found{RESET}"
+
+timer_active = run("systemctl is-active avian-frame.timer") == "active"
+unit_cat = run("systemctl cat avian-frame.timer")
+m_int = re.search(r"OnUnitActiveSec=([^\s]+)", unit_cat)
+interval_str = m_int.group(1) if m_int else "20min"
+
+if timer_active:
+    status_out = run("systemctl status avian-frame.timer --no-pager")
+    m_trig = re.search(r"Trigger:\s+(.+)", status_out)
+    if m_trig:
+        trig_text = m_trig.group(1).strip()
+        if ";" in trig_text:
+            when_str, left_str = [p.strip() for p in trig_text.split(";", 1)]
+            next_refresh = f"{when_str} ({left_str} | every {interval_str})"
+        else:
+            next_refresh = f"{trig_text} (every {interval_str})"
+    else:
+        next_refresh = f"{GREEN}Active{RESET} (every {interval_str})"
+else:
+    next_refresh = f"{RED}Timer inactive{RESET} (configured: every {interval_str})"
+
+print(f"\n{BOLD}{CYAN}=== AVIAN VISITORS STATUS: {hostname} ==={RESET}")
+print(f"{BOLD}System Time :{RESET} {now.strftime('%Y-%m-%d %H:%M:%S %Z')} (Up: {uptime_str})")
+print(f"{BOLD}Location    :{RESET} {loc_str}")
+print(f"{BOLD}Pi Connect  :{RESET} {pic_str}")
+print(f"{BOLD}Wi-Fi / IP  :{RESET} {net_str}")
+print(f"{BOLD}System      :{RESET} Temp: {temp_str} | Power/Throttle: {throt_str} | Disk: {disk_str}")
+print(f"{BOLD}Services    :{RESET} Recording: {badge(rec_active)} | Analysis: {badge(ana_active)} | Web: {badge(web_active)}")
+print(f"{BOLD}Microphone  :{RESET} {mic_hw}")
+print(f"{BOLD}Mic Config  :{RESET} REC_CARD={conf.get('REC_CARD', 'unset')} | Gain={gain_str} | Min Conf={conf.get('CONFIDENCE', '0.70')}")
+print(f"{BOLD}Capture PID :{RESET} {GREEN + arecord_proc.split()[0] + ' (running)' + RESET if arecord_proc else RED + 'Not running' + RESET}")
+src_color = GREEN if source == "local" else YELLOW
+print(f"{BOLD}Data Source :{RESET} {src_color}{source.upper()}{RESET} (Window: {window_hours}h)")
+print(f"{BOLD}Last Refresh:{RESET} {last_refresh}")
+print(f"{BOLD}Next Refresh:{RESET} {next_refresh}")
+
+if source == "birdweather":
+    print(f"\n{BOLD}{CYAN}--- NEARBY BIRDWEATHER VISITORS (ZIP {bw_val}) ---{RESET}")
+    try:
+        sys.path.insert(0, FRAME_DIR)
+        import birdweather
+        bw_rows = birdweather.fetch_birdweather(zip_code=bw_val if "zip" in bw_flag else None, station_id=int(bw_val) if "station" in bw_flag else None, days=1)
+        if not bw_rows:
+            print(f"{DIM}No BirdWeather detections returned in the last 24h.{RESET}\n")
+        else:
+            header = f"{'Species':<32} {'Visits':>6}  {'Source':<14} {'Frame State'}"
+            print(f"{BOLD}{header}{RESET}\n" + "-" * len(header))
+            for item in bw_rows[:12]:
+                name = item.get("common_name") or item.get("name") or str(item)
+                cnt = item.get("count", 1)
+                print(f"{name:<32} {cnt:>6}  {'BirdWeather':<14} {GREEN}On Screen{RESET}")
+            print()
+    except Exception as e:
+        print(f"{DIM}BirdWeather active on screen (live query unavailable: {e}).{RESET}\n")
+    raise SystemExit(0)
+
+print(f"\n{BOLD}{CYAN}--- BIRDS IN ACTIVE {window_hours}-HOUR WINDOW ---{RESET}")
+if not os.path.exists(DB_FILE):
+    print(f"{RED}Database not found at {DB_FILE}{RESET}\n")
+    raise SystemExit(0)
+
+cutoff = (now - datetime.timedelta(hours=window_hours)).strftime("%Y-%m-%d %H:%M:%S")
+conn = sqlite3.connect(DB_FILE)
+cur = conn.cursor()
+cur.execute("""
+    SELECT
+        Com_Name,
+        COUNT(*) AS visits,
+        MAX(Date || ' ' || Time) AS last_seen,
+        ROUND(MAX(Confidence), 2) AS top_conf
+    FROM detections
+    WHERE (Date || ' ' || Time) >= ?
+    GROUP BY Com_Name
+    ORDER BY visits DESC, last_seen DESC
+""", (cutoff,))
+rows = cur.fetchall()
+conn.close()
+
+if not rows:
+    print(f"{DIM}Empty nest: 0 local detections in the last {window_hours}h (holding last daytime collage on screen).{RESET}\n")
+else:
+    header = f"{'Species':<28} {'Visits':>6}  {'Last Heard':<19} {'Top Conf':>8}  {'Frame State'}"
+    print(f"{BOLD}{header}{RESET}")
+    print("-" * len(header))
+    for species, visits, last_seen, top_conf in rows:
+        seen_dt = datetime.datetime.strptime(last_seen, "%Y-%m-%d %H:%M:%S").astimezone()
+        if mtime and seen_dt <= mtime:
+            state = f"{GREEN}On Screen{RESET}"
+        else:
+            state = f"{YELLOW}Queued (Next Refresh){RESET}"
+        print(f"{species:<28} {visits:>6}  {last_seen:<19} {top_conf:>8.2f}  {state}")
+    print()

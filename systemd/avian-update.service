@@ -1,0 +1,11 @@
+# Author: Andy Reese
+[Unit]
+Description=Silent Weekly AvianVisitors Repository Update
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=bird
+Group=bird
+ExecStart=/usr/bin/bash /usr/local/bin/auto_update.sh

@@ -1,0 +1,11 @@
+# Author: Andy Reese
+[Unit]
+Description=Refresh Avian Visitors Frame every 20 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=20min
+Unit=avian-frame.service
+
+[Install]
+WantedBy=timers.target
