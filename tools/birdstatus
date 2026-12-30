@@ -176,7 +176,8 @@ if source == "birdweather":
     try:
         sys.path.insert(0, FRAME_DIR)
         import birdweather
-        bw_rows = birdweather.fetch_birdweather(zip_code=bw_val if "zip" in bw_flag else None, station_id=int(bw_val) if "station" in bw_flag else None, days=1)
+        bw_rows = birdweather.species_for_zip(bw_val, days=1) if "zip" in bw_flag else birdweather.species_for_station(bw_val, days=1)
+        if isinstance(bw_rows, tuple): bw_rows = bw_rows[0]
         if not bw_rows:
             print(f"{DIM}No BirdWeather detections returned in the last 24h.{RESET}\n")
         else:
