@@ -190,45 +190,44 @@ if source == "birdweather":
             print()
     except Exception as e:
         print(f"{DIM}BirdWeather active on screen (live query unavailable: {e}).{RESET}\n")
-    raise SystemExit(0)
+    if "--today" not in sys.argv and "-t" not in sys.argv:
+        raise SystemExit(0)
 
 if source == "two-pi":
     print(f"\n{DIM}Displaying birds heard on remote station http://birdnet.local (Window: {window_hours}h).{RESET}\n")
-    raise SystemExit(0)
+    if "--today" not in sys.argv and "-t" not in sys.argv:
+        raise SystemExit(0)
 
-print(f"\n{BOLD}{CYAN}--- BIRDS IN ACTIVE {window_hours}-HOUR WINDOW ---{RESET}")
+show_today = ("--today" in sys.argv or "-t" in sys.argv)
+heading = f"--- ALL BIRDS DETECTED TODAY ({now.strftime('%Y-%m-%d')}) ---" if show_today else f"--- BIRDS IN ACTIVE {window_hours}-HOUR WINDOW ---"
+print(f"\n{BOLD}{CYAN}{heading}{RESET}")
 if not os.path.exists(DB_FILE):
     print(f"{RED}Database not found at {DB_FILE}{RESET}\n")
     raise SystemExit(0)
 
-cutoff = (now - datetime.timedelta(hours=window_hours)).strftime("%Y-%m-%d %H:%M:%S")
 conn = sqlite3.connect(DB_FILE)
-cur = conn.cursor()
-cur.execute("""
-    SELECT
-        Com_Name,
-        COUNT(*) AS visits,
-        MAX(Date || ' ' || Time) AS last_seen,
-        ROUND(MAX(Confidence), 2) AS top_conf
-    FROM detections
-    WHERE (Date || ' ' || Time) >= ?
-    GROUP BY Com_Name
-    ORDER BY visits DESC, last_seen DESC
-""", (cutoff,))
-rows = cur.fetchall()
-conn.close()
-
-if not rows:
-    print(f"{DIM}Empty nest: 0 local detections in the last {window_hours}h (holding last daytime collage on screen).{RESET}\n")
+if show_today:
+    rows = conn.execute("SELECT Com_Name, COUNT(*), MIN(Time), MAX(Time), ROUND(MAX(Confidence), 2) FROM detections WHERE Date = ? GROUP BY Com_Name ORDER BY 2 DESC, 4 DESC", (now.strftime("%Y-%m-%d"),)).fetchall()
+    conn.close()
+    if not rows:
+        print(f"{DIM}No local detections logged yet today.{RESET}\n")
+    else:
+        header = f"{'Species':<28} {'Visits':>6}  {'First Heard':<11} {'Last Heard':<11} {'Top Conf':>8}"
+        print(f"{BOLD}{header}{RESET}\n" + "-" * len(header))
+        for species, visits, first_seen, last_seen, top_conf in rows:
+            print(f"{species:<28} {visits:>6}  {first_seen:<11} {last_seen:<11} {top_conf:>8.2f}")
+        print()
 else:
-    header = f"{'Species':<28} {'Visits':>6}  {'Last Heard':<19} {'Top Conf':>8}  {'Frame State'}"
-    print(f"{BOLD}{header}{RESET}")
-    print("-" * len(header))
-    for species, visits, last_seen, top_conf in rows:
-        seen_dt = datetime.datetime.strptime(last_seen, "%Y-%m-%d %H:%M:%S").astimezone()
-        if mtime and seen_dt <= mtime:
-            state = f"{GREEN}On Screen{RESET}"
-        else:
-            state = f"{YELLOW}Queued (Next Refresh){RESET}"
-        print(f"{species:<28} {visits:>6}  {last_seen:<19} {top_conf:>8.2f}  {state}")
-    print()
+    cutoff = (now - datetime.timedelta(hours=window_hours)).strftime("%Y-%m-%d %H:%M:%S")
+    rows = conn.execute("SELECT Com_Name, COUNT(*), MAX(Date || ' ' || Time), ROUND(MAX(Confidence), 2) FROM detections WHERE (Date || ' ' || Time) >= ? GROUP BY Com_Name ORDER BY 2 DESC, 3 DESC", (cutoff,)).fetchall()
+    conn.close()
+    if not rows:
+        print(f"{DIM}Empty nest: 0 local detections in the last {window_hours}h (holding last daytime collage on screen).{RESET}\n")
+    else:
+        header = f"{'Species':<28} {'Visits':>6}  {'Last Heard':<19} {'Top Conf':>8}  {'Frame State'}"
+        print(f"{BOLD}{header}{RESET}\n" + "-" * len(header))
+        for species, visits, last_seen, top_conf in rows:
+            seen_dt = datetime.datetime.strptime(last_seen, "%Y-%m-%d %H:%M:%S").astimezone()
+            state = f"{GREEN}On Screen{RESET}" if (mtime and seen_dt <= mtime) else f"{YELLOW}Queued (Next Refresh){RESET}"
+            print(f"{species:<28} {visits:>6}  {last_seen:<19} {top_conf:>8.2f}  {state}")
+        print()

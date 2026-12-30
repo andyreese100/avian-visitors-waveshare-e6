@@ -41,7 +41,7 @@ Switch or override modes anytime with `frame/toggle_single_or_two_pi.sh {auto|si
 * **Wi-Fi Router Compatibility (TP-Link / Wi-Fi 6/7):** The Raspberry Pi Zero 2 WH only supports **2.4 GHz** Wi-Fi and can fail authentication (`Authentication timed out`) on `WPA2/WPA3` transition-mode networks or when `wifi.powersave` is enabled. Disable power saving (`wifi.powersave = 2` in NetworkManager) and connect to a dedicated **2.4 GHz WPA2-PSK `IoT Network`**.
 
 ## Terminal Tools
-* **`birdstatus`:** Displays uptime, configured ZIP/coordinates, Raspberry Pi Connect status, Wi-Fi signal, CPU temp/throttling, disk usage, USB mic gain/PID, and a table of active birds (supporting both local `birds.db` and `BirdWeather` fallback).
+* **`birdstatus`:** Displays uptime, configured ZIP/coordinates, Raspberry Pi Connect status, Wi-Fi signal, CPU temp/throttling, disk usage, USB mic gain/PID, and a table of active birds (supporting both local `birds.db` and `BirdWeather` fallback; pass `--today` for full-day stats).
 * **`birdnetstat`:** Station health, services, capture PID, and full daily species table for standalone BirdNET-Pi servers.
 * **`ttydisplay`:** Renders `/home/bird/AvianVisitors/frame/collage.png` in 24-bit RGB Unicode half-blocks inside an SSH or Raspberry Pi Connect shell.
 * **`flash_static_image.sh`:** Pushes a custom static image (such as a holiday greeting) onto the e-ink display while pausing automatic refreshes.
