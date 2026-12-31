@@ -194,9 +194,27 @@ if source == "birdweather":
         raise SystemExit(0)
 
 if source == "two-pi":
-    print(f"\n{DIM}Displaying birds heard on remote station http://birdnet.local (Window: {window_hours}h).{RESET}\n")
-    if "--today" not in sys.argv and "-t" not in sys.argv:
-        raise SystemExit(0)
+    import json, urllib.request
+    hrs = 24 if ("--today" in sys.argv or "-t" in sys.argv) else window_hours
+    lbl = "LAST 24H ON birdnet.local" if hrs == 24 else f"ACTIVE {window_hours}-HOUR WINDOW ON birdnet.local"
+    print(f"\n{BOLD}{CYAN}--- {lbl} ---{RESET}")
+    try:
+        req_url = f"http://birdnet.local{hrs}"
+        with urllib.request.urlopen(req_url, timeout=5) as resp:
+            sp = json.loads(resp.read().decode("utf-8")).get("species", [])
+        if not sp:
+            print(f"{DIM}Empty nest: 0 detections on birdnet.local in the last {hrs}h.{RESET}\n")
+        else:
+            header = f"{'Species':<32} {'Visits':>6}  {'Source':<16} {'Frame State'}"
+            print(f"{BOLD}{header}{RESET}\n" + "-" * len(header))
+            for item in sp:
+                name = item.get("name") or item.get("common_name") or "Unknown"
+                cnt = item.get("n") or item.get("count") or 1
+                print(f"{name:<32} {cnt:>6}  {'birdnet.local':<16} {GREEN}On Screen{RESET}")
+            print()
+    except Exception as e:
+        print(f"{DIM}Remote station active on screen (live query unavailable: {e}).{RESET}\n")
+    raise SystemExit(0)
 
 show_today = ("--today" in sys.argv or "-t" in sys.argv)
 heading = f"--- ALL BIRDS DETECTED TODAY ({now.strftime('%Y-%m-%d')}) ---" if show_today else f"--- BIRDS IN ACTIVE {window_hours}-HOUR WINDOW ---"
