@@ -54,7 +54,6 @@ if os.path.exists(CONF_FILE):
 
 rec_active = run("systemctl is-active birdnet_recording.service") == "active"
 ana_active = run("systemctl is-active birdnet_analysis.service") == "active"
-ext_active = run("systemctl is-active extraction.service") == "active"
 web_active = run("systemctl is-active caddy") == "active"
 arecord_proc = run("pgrep -a arecord")
 
@@ -73,7 +72,7 @@ print(f"{BOLD}Coordinates :{RESET} {conf.get('LATITUDE', 'unset')}, {conf.get('L
 print(f"{BOLD}Pi Connect  :{RESET} {pic_str}")
 print(f"{BOLD}Network / IP:{RESET} {net_str}")
 print(f"{BOLD}System      :{RESET} Temp: {temp_str} | Power/Throttle: {throt_str} | Disk: {disk_str}")
-print(f"{BOLD}Services    :{RESET} Rec: {badge(rec_active)} | Analysis: {badge(ana_active)} | Extract: {badge(ext_active)} | Web: {badge(web_active)}")
+print(f"{BOLD}Services    :{RESET} Rec: {badge(rec_active)} | Analysis: {badge(ana_active)} | Web: {badge(web_active)}")
 print(f"{BOLD}Microphone  :{RESET} {mic_hw}")
 print(f"{BOLD}Mic Config  :{RESET} REC_CARD={conf.get('REC_CARD', 'unset')} | Gain={gain_str} | Ch={conf.get('CHANNELS', '1')} | Min Conf={conf.get('CONFIDENCE', '0.70')}")
 print(f"{BOLD}Capture PID :{RESET} {GREEN + arecord_proc.split()[0] + ' (running)' + RESET if arecord_proc else RED + 'Not running' + RESET}")
