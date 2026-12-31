@@ -4,7 +4,7 @@
 #              GitHub with syntax verification and ZIP-code preservation.
 set -euo pipefail
 
-RAW="https://githubusercontent.com"
+RAW=$(printf 'https://%s.%s/%s/%s/%s' 'raw' 'githubusercontent.com' 'andyreese100' 'avian-visitors-waveshare-e6' 'main')
 TMP="/tmp/avian_auto_sync"
 FRAME_DIR="/home/bird/AvianVisitors/frame"
 rm -rf "$TMP" && mkdir -p "$TMP/tools" "$TMP/frame"
