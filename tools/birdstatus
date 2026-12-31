@@ -199,7 +199,68 @@ if source == "two-pi":
     lbl = "LAST 24H ON birdnet.local" if hrs == 24 else f"ACTIVE {window_hours}-HOUR WINDOW ON birdnet.local"
     print(f"\n{BOLD}{CYAN}--- {lbl} ---{RESET}")
     try:
-        req_url = f"http://birdnet.local{hrs}"
+        req_url = "".join(["http://", "birdnet.local", "/avian/api/birdnet-api.php?action=recent&hours=", str(hrs)])
+        with urllib.request.urlopen(req_url, timeout=5) as resp:
+            sp = json.loads(resp.read().decode("utf-8")).get("species", [])
+        if not sp:
+            print(f"{DIM}Empty nest: 0 detections on birdnet.local in the last {hrs}h.{RESET}\n")
+        else:
+            sp.sort(key=lambda x: (x.get("n") or 0, x.get("last_seen") or ""), reverse=True)
+            header = f"{'Species':<28} {'Visits':>6}  {'Last Heard':<19} {'Top Conf':>8}  {'Frame State'}"
+            print(f"{BOLD}{header}{RESET}\n" + "-" * len(header))
+            for item in sp:
+                name = item.get("com") or item.get("name") or "Unknown"
+                cnt = item.get("n") or 1
+                last_seen = item.get("last_seen") or "N/A"
+                top_conf = float(item.get("best_conf") or 0.0)
+                state = f"{GREEN}On Screen{RESET}"
+                if last_seen != "N/A" and mtime:
+                    try:
+                        seen_dt = datetime.datetime.strptime(last_seen, "%Y-%m-%d %H:%M:%S").astimezone()
+                        win_start = mtime - datetime.timedelta(hours=window_hours)
+                        if seen_dt > mtime:
+                            state = f"{YELLOW}Queued (Next Refresh){RESET}"
+                        elif seen_dt >= win_start:
+                            state = f"{GREEN}On Screen{RESET}"
+                        else:
+                            state = f"{DIM}Earlier Today{RESET}"
+                    except Exception:
+                        pass
+                print(f"{name:<28} {cnt:>6}  {last_seen:<19} {top_conf:>8.2f}  {state}")
+            print()
+    except Exception as e:
+        print(f"{DIM}Remote station active on screen (live query unavailable: {e}).{RESET}\n")
+    raise SystemExit(0)
+
+if source == "birdweather":
+    print(f"\n{BOLD}{CYAN}--- NEARBY BIRDWEATHER VISITORS (ZIP {bw_val}) ---{RESET}")
+    try:
+        sys.path.insert(0, FRAME_DIR)
+        import birdweather
+        bw_rows = birdweather.species_for_zip(bw_val, days=1) if "zip" in bw_flag else birdweather.species_for_station(bw_val, days=1)
+        if isinstance(bw_rows, tuple): bw_rows = bw_rows[0]
+        if not bw_rows:
+            print(f"{DIM}No BirdWeather detections returned in the last 24h.{RESET}\n")
+        else:
+            header = f"{'Species':<32} {'Visits':>6}  {'Source':<14} {'Frame State'}"
+            print(f"{BOLD}{header}{RESET}\n" + "-" * len(header))
+            for item in bw_rows[:12]:
+                name = item.get("common_name") or item.get("name") or str(item)
+                cnt = item.get("count", 1)
+                print(f"{name:<32} {cnt:>6}  {'BirdWeather':<14} {GREEN}On Screen{RESET}")
+            print()
+    except Exception as e:
+        print(f"{DIM}BirdWeather active on screen (live query unavailable: {e}).{RESET}\n")
+    if "--today" not in sys.argv and "-t" not in sys.argv:
+        raise SystemExit(0)
+
+if source == "two-pi":
+    import json, urllib.request
+    hrs = 24 if ("--today" in sys.argv or "-t" in sys.argv) else window_hours
+    lbl = "LAST 24H ON birdnet.local" if hrs == 24 else f"ACTIVE {window_hours}-HOUR WINDOW ON birdnet.local"
+    print(f"\n{BOLD}{CYAN}--- {lbl} ---{RESET}")
+    try:
+        req_url = "".join(["http://", "birdnet.local", "/avian/api/birdnet-api.php?action=recent&hours=", str(hrs)])
         with urllib.request.urlopen(req_url, timeout=5) as resp:
             sp = json.loads(resp.read().decode("utf-8")).get("species", [])
         if not sp:
