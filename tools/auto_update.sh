@@ -1,27 +1,38 @@
 #!/usr/bin/env bash
 # Author: Andy Reese
-# Description: Silently pulls tested updates from your repo with automatic rollback.
+# Description: Weekly sync of tools, frame scripts, and systemd drop-ins from
+#              GitHub with syntax verification and ZIP-code preservation.
 set -euo pipefail
 
-cd /home/bird/AvianVisitors
-[ -d .git ] || exit 0
+RAW="https://githubusercontent.com"
+TMP="/tmp/avian_auto_sync"
+FRAME_DIR="/home/bird/AvianVisitors/frame"
+rm -rf "$TMP" && mkdir -p "$TMP/tools" "$TMP/frame"
 
-PREV_SHA=$(git rev-parse HEAD)
-git fetch origin main --quiet || exit 0
-NEW_SHA=$(git rev-parse origin/main)
-[ "$PREV_SHA" = "$NEW_SHA" ] && exit 0
+SAVED_ZIP=$(grep -E '^BW_VAL=' "$FRAME_DIR/refresh.sh" 2>/dev/null | cut -d'"' -f2 || true)
 
-git reset --hard "$NEW_SHA" --quiet
-
-if ! bash -n frame/refresh.sh || ! python3 -m py_compile frame/shoot.py frame/main.py; then
-  git reset --hard "$PREV_SHA" --quiet
-  exit 1
-fi
-
-for t in birdstatus ttydisplay; do
-  [ -f "tools/$t" ] && sudo cp "tools/$t" "/usr/local/bin/$t" && sudo chmod +x "/usr/local/bin/$t"
+for t in birdstatus birdnetstat ttydisplay flash_static_image.sh auto_update.sh; do
+  curl -fsSL "$RAW/tools/$t" -o "$TMP/tools/$t"
 done
-if [ -f systemd/birdnet_recording.service.d/auto-card.conf ]; then
-  sudo cp systemd/birdnet_recording.service.d/auto-card.conf /etc/systemd/system/birdnet_recording.service.d/
+python3 -m py_compile "$TMP/tools/birdstatus" "$TMP/tools/birdnetstat" "$TMP/tools/ttydisplay"
+bash -n "$TMP/tools/flash_static_image.sh" "$TMP/tools/auto_update.sh"
+
+for t in birdstatus birdnetstat ttydisplay flash_static_image.sh auto_update.sh; do
+  sudo install -m 0755 "$TMP/tools/$t" "/usr/local/bin/$t"
+done
+
+if [ -d "$FRAME_DIR" ]; then
+  for f in refresh.sh toggle_single_or_two_pi.sh; do
+    curl -fsSL "$RAW/frame/$f" -o "$TMP/frame/$f"
+    bash -n "$TMP/frame/$f"
+  done
+  [ -n "$SAVED_ZIP" ] && sed -i "s|^BW_VAL=.*|BW_VAL=\"${SAVED_ZIP}\"|" "$TMP/frame/refresh.sh"
+  for f in refresh.sh toggle_single_or_two_pi.sh; do
+    sudo install -o bird -g bird -m 0755 "$TMP/frame/$f" "$FRAME_DIR/$f"
+  done
+  curl -fsSL "$RAW/systemd/birdnet_recording.service.d/auto-card.conf" -o "$TMP/auto-card.conf"
+  sudo mkdir -p /etc/systemd/system/birdnet_recording.service.d
+  sudo install -m 0644 "$TMP/auto-card.conf" /etc/systemd/system/birdnet_recording.service.d/auto-card.conf
   sudo systemctl daemon-reload
 fi
+rm -rf "$TMP"
