@@ -286,15 +286,26 @@ if not os.path.exists(DB_FILE):
 
 conn = sqlite3.connect(DB_FILE)
 if show_today:
-    rows = conn.execute("SELECT Com_Name, COUNT(*), MIN(Time), MAX(Time), ROUND(MAX(Confidence), 2) FROM detections WHERE Date = ? GROUP BY Com_Name ORDER BY 2 DESC, 4 DESC", (now.strftime("%Y-%m-%d"),)).fetchall()
+    today_str = now.strftime("%Y-%m-%d")
+    rows = conn.execute("SELECT Com_Name, COUNT(*), MIN(Time), MAX(Time), ROUND(MAX(Confidence), 2) FROM detections WHERE Date = ? GROUP BY Com_Name ORDER BY 2 DESC, 4 DESC", (today_str,)).fetchall()
     conn.close()
     if not rows:
         print(f"{DIM}No local detections logged yet today.{RESET}\n")
     else:
-        header = f"{'Species':<28} {'Visits':>6}  {'First Heard':<11} {'Last Heard':<11} {'Top Conf':>8}"
+        header = f"{'Species':<28} {'Visits':>6}  {'First Heard':<11} {'Last Heard':<11} {'Top Conf':>8}  {'Frame State'}"
         print(f"{BOLD}{header}{RESET}\n" + "-" * len(header))
         for species, visits, first_seen, last_seen, top_conf in rows:
-            print(f"{species:<28} {visits:>6}  {first_seen:<11} {last_seen:<11} {top_conf:>8.2f}")
+            state = f"{GREEN}On Screen{RESET}"
+            if mtime:
+                seen_dt = datetime.datetime.strptime(f"{today_str} {last_seen}", "%Y-%m-%d %H:%M:%S").astimezone()
+                win_start = mtime - datetime.timedelta(hours=window_hours)
+                if seen_dt > mtime:
+                    state = f"{YELLOW}Queued (Next Refresh){RESET}"
+                elif seen_dt >= win_start:
+                    state = f"{GREEN}On Screen{RESET}"
+                else:
+                    state = f"{DIM}Earlier Today{RESET}"
+            print(f"{species:<28} {visits:>6}  {first_seen:<11} {last_seen:<11} {top_conf:>8.2f}  {state}")
         print()
 else:
     cutoff = (now - datetime.timedelta(hours=window_hours)).strftime("%Y-%m-%d %H:%M:%S")
