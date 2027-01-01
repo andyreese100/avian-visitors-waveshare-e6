@@ -5,6 +5,9 @@ After=network-online.target caddy.service
 Wants=network-online.target
 
 [Service]
+Restart=on-failure
+RestartSec=45
+MemoryHigh=380M
 Type=oneshot
 User=bird
 Group=bird
