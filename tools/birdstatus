@@ -169,6 +169,8 @@ print(f"{BOLD}Capture PID :{RESET} {GREEN + arecord_proc.split()[0] + ' (running
 src_color = GREEN if source == "local" else YELLOW
 print(f"{BOLD}Data Source :{RESET} {src_color}{source.upper()}{RESET} (Window: {window_hours}h)")
 svc_exit = subprocess.getoutput("systemctl show avian-frame.service -p ExecMainExitTimestamp --value 2>/dev/null").strip()
+if not svc_exit or svc_exit == "n/a":
+    svc_exit = subprocess.getoutput("systemctl show avian-frame.service -p ExecMainStartTimestamp --value 2>/dev/null").strip()
 last_check_str = "Never"
 if svc_exit and svc_exit != "n/a":
     try:
