@@ -168,7 +168,18 @@ print(f"{BOLD}Mic Config  :{RESET} REC_CARD={conf.get('REC_CARD', 'unset')} | Ga
 print(f"{BOLD}Capture PID :{RESET} {GREEN + arecord_proc.split()[0] + ' (running)' + RESET if arecord_proc else RED + 'Not running' + RESET}")
 src_color = GREEN if source == "local" else YELLOW
 print(f"{BOLD}Data Source :{RESET} {src_color}{source.upper()}{RESET} (Window: {window_hours}h)")
-print(f"{BOLD}Last Refresh:{RESET} {last_refresh}")
+svc_exit = subprocess.getoutput("systemctl show avian-frame.service -p ExecMainExitTimestamp --value 2>/dev/null").strip()
+last_check_str = "Never"
+if svc_exit and svc_exit != "n/a":
+    try:
+        parts = svc_exit.split()
+        chk_dt = datetime.datetime.strptime(f"{parts[1]} {parts[2]}", "%Y-%m-%d %H:%M:%S").replace(tzinfo=now.tzinfo)
+        chk_mins = max(0, int((now - chk_dt).total_seconds() // 60))
+        last_check_str = f"{chk_dt.strftime('%Y-%m-%d %H:%M:%S')} ({chk_mins}m ago)"
+    except Exception:
+        last_check_str = svc_exit
+print(f"{BOLD}Last Check  :{RESET} {last_check_str}")
+print(f"{BOLD}Last Flash  :{RESET} {last_refresh}")
 print(f"{BOLD}Next Refresh:{RESET} {next_refresh}")
 
 if source == "birdweather":
