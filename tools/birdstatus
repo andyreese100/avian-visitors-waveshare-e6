@@ -208,8 +208,9 @@ if source == "birdweather":
 
 if source == "two-pi":
     import json, urllib.request
-    hrs = 24 if ("--today" in sys.argv or "-t" in sys.argv) else window_hours
-    lbl = "LAST 24H ON birdnet.local" if hrs == 24 else f"ACTIVE {window_hours}-HOUR WINDOW ON birdnet.local"
+    show_today = ("--today" in sys.argv or "-t" in sys.argv)
+    hrs = 24
+    lbl = "LAST 24H ON birdnet.local" if show_today else f"CURRENTLY ON SCREEN / QUEUED (birdnet.local)"
     print(f"\n{BOLD}{CYAN}--- {lbl} ---{RESET}")
     try:
         req_url = "".join(["http://", "birdnet.local", "/avian/api/birdnet-api.php?action=recent&hours=", str(hrs)])
@@ -227,6 +228,7 @@ if source == "two-pi":
                 last_seen = item.get("last_seen") or "N/A"
                 top_conf = float(item.get("best_conf") or 0.0)
                 state = f"{GREEN}On Screen{RESET}"
+                is_earlier = False
                 if last_seen != "N/A" and mtime:
                     try:
                         seen_dt = datetime.datetime.strptime(last_seen, "%Y-%m-%d %H:%M:%S").astimezone()
@@ -237,8 +239,11 @@ if source == "two-pi":
                             state = f"{GREEN}On Screen{RESET}"
                         else:
                             state = f"{DIM}Earlier Today{RESET}"
+                            is_earlier = True
                     except Exception:
                         pass
+                if not show_today and is_earlier:
+                    continue
                 print(f"{name:<28} {cnt:>6}  {last_seen:<19} {top_conf:>8.2f}  {state}")
             print()
     except Exception as e:
@@ -321,7 +326,8 @@ if show_today:
             print(f"{species:<28} {visits:>6}  {first_seen:<11} {last_seen:<11} {top_conf:>8.2f}  {state}")
         print()
 else:
-    cutoff = (now - datetime.timedelta(hours=window_hours)).strftime("%Y-%m-%d %H:%M:%S")
+    anchor = mtime if mtime else now
+    cutoff = (anchor - datetime.timedelta(hours=window_hours)).strftime("%Y-%m-%d %H:%M:%S")
     rows = conn.execute("SELECT Com_Name, COUNT(*), MAX(Date || ' ' || Time), ROUND(MAX(Confidence), 2) FROM detections WHERE (Date || ' ' || Time) >= ? GROUP BY Com_Name ORDER BY 2 DESC, 3 DESC", (cutoff,)).fetchall()
     conn.close()
     if not rows:
